@@ -38,6 +38,6 @@
     "jsonpointer": "^5.0.1"
   },
   "devDependencies": {
-    "peggy": "^5.1.0"
+    "peggy": "^5.1.1"
   }
 }
