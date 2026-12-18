@@ -8,7 +8,7 @@ description: |
   - Edit or extend grammar files (spec/property-name-extension.pegjs, spec/property-value-extension.pegjs)
   - Add new transformation features (new filter operators, new pointer syntax, etc.)
   - Write or improve documentation (README.md, JSDoc, examples)
-  - Write or extend tests (tape-based, in test/test-*.js)
+  - Write or extend tests (node:test-based, in test/test-*.js)
   - Understand how the JX transformation spec works
 
   The skill provides deep context on the spec, code structure, and conventions
@@ -44,7 +44,7 @@ Entry point: `jx(template, source)` → transformed object (or `null` on total f
 
 ```bash
 npm run build     # compiles spec/*.pegjs → lib/*.js via Peggy
-npm test          # runs tape test/test-*.js
+npm test          # runs node --test test/test-*.js
 ```
 
 Always run `npm run build` after editing a `.pegjs` file before running tests or the engine.
@@ -147,7 +147,7 @@ The parsers are the source of truth for syntax. Edit these, then rebuild.
 ## Testing
 
 ```bash
-npm test          # runs tape test/test-*.js
+npm test          # runs node --test test/test-*.js
 ```
 
 ### Integration tests (`test/test-jx.js`)
