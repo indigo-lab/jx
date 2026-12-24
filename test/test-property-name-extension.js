@@ -75,6 +75,52 @@ test("test property-name-extension", () => {
     ],
   });
 
+  // property name and pointer and OR filters
+  assert.deepEqual(parse("x{list[a|!b|c=1|d>='p|q']}"), {
+    property: "x",
+    pointer: "list",
+    filter: [
+      {
+        op: "Or",
+        conditions: [
+          { pointer: "a", op: "Exist" },
+          { pointer: "b", op: "NotExist" },
+          { pointer: "c", op: "=", value: 1 },
+          { pointer: "d", op: ">=", value: "p|q" },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(parse("x{list[a|b][c]}"), {
+    property: "x",
+    pointer: "list",
+    filter: [
+      {
+        op: "Or",
+        conditions: [
+          { pointer: "a", op: "Exist" },
+          { pointer: "b", op: "Exist" },
+        ],
+      },
+      { pointer: "c", op: "Exist" },
+    ],
+  });
+  // "|" is a separator only between conditions, and spaces belong to the key
+  assert.deepEqual(parse("x{a|b[c='p|q']}"), {
+    property: "x",
+    pointer: "a|b",
+    filter: [{ pointer: "c", op: "=", value: "p|q" }],
+  });
+  assert.deepEqual(parse("x{list[a | b]}").filter, [
+    {
+      op: "Or",
+      conditions: [
+        { pointer: "a ", op: "Exist" },
+        { pointer: " b", op: "Exist" },
+      ],
+    },
+  ]);
+
   // dynamic property name
   const p = { pointer: "p" };
   assert.deepEqual(parse("{p}"), { property: [p], pointer: ".", filter: [] });
@@ -95,6 +141,10 @@ test("test property-name-extension", () => {
   assert.throws(() => parse("{p[o]}"));
   assert.throws(() => parse("{p[o]}{.}"));
   assert.throws(() => parse("{p"));
+  assert.throws(() => parse("x{list[a|]}"));
+  assert.throws(() => parse("x{list[|a]}"));
+  assert.throws(() => parse("x{list[a||b]}"));
+  assert.throws(() => parse("x{list[a=1 | b=2]}"));
   assert.throws(() => parse("teen{children[age>true]}"));
   assert.throws(() => parse("teen{children[age>null]}"));
   assert.throws(() => parse("teen{children[age<true]}"));

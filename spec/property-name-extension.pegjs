@@ -38,17 +38,22 @@ Absolute = $("/" Relative)
   
 Relative = $([^\/\.\{\}\[\]<>!=] [^\{\}\[\]<>!=]*)
 
-Filter = "[" condition:Condition "]" {return condition;}
+Filter = "[" head:Condition tail:("|" @Condition)* "]" {
+      return tail.length === 0 ? head : {op:"Or",conditions:[head,...tail]};
+    }
+
+// Relative pointer inside a filter, where "|" separates conditions
+Key = $([^\/\.\{\}\[\]<>!=|] [^\{\}\[\]<>!=|]*)
 
 Condition = Order / Equality / NotExist / Exist
   
-Exist = pointer:Relative {return {pointer,op:"Exist"};}
+Exist = pointer:Key {return {pointer,op:"Exist"};}
 
-NotExist = "!" pointer:Relative {return {pointer,op:"NotExist"};}
+NotExist = "!" pointer:Key {return {pointer,op:"NotExist"};}
 
-Order = pointer:Relative op:("<=" / ">=" / "<" / ">") value:OrderableLiteral {return {pointer,op,value};}
+Order = pointer:Key op:("<=" / ">=" / "<" / ">") value:OrderableLiteral {return {pointer,op,value};}
 
-Equality = pointer:Relative op:("!=" / "=") value:Literal {return {pointer,op,value};}
+Equality = pointer:Key op:("!=" / "=") value:Literal {return {pointer,op,value};}
 
 OrderableLiteral "orderable literal (number or string)"
   = Number / Integer / String

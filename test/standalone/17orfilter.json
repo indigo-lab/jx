@@ -1,0 +1,47 @@
+{
+  "title": "17 or filter",
+  "input": {
+    "people": [
+      {
+        "name": "Ann",
+        "age": 13,
+        "email": "ann@example.org"
+      },
+      {
+        "name": "Bob",
+        "age": 40,
+        "phone": "000",
+        "retired": true
+      },
+      {
+        "name": "Cat",
+        "age": 70,
+        "phone": "111"
+      },
+      {
+        "name": "Dan",
+        "age": 30
+      }
+    ]
+  },
+  "template": {
+    "minorOrSenior{people[age<20|age>=65]}": "{name}",
+    "contact{people[email|phone][!retired]}": "{name}",
+    "mixed{people[!age|name='Dan'|retired=true]}": "{name}",
+    "none{people[age>100|nickname]}": "{name}"
+  },
+  "expected": {
+    "minorOrSenior": [
+      "Ann",
+      "Cat"
+    ],
+    "contact": [
+      "Ann",
+      "Cat"
+    ],
+    "mixed": [
+      "Bob",
+      "Dan"
+    ]
+  }
+}

@@ -104,6 +104,9 @@ Optional filters `[condition]` are applied in order to the resolved array:
 | `[prop!=value]` | keep elements where `prop !== value` |
 | `[prop>value]`, `[prop<value]`, `[prop>=value]`, `[prop<=value]` | numeric comparison |
 
+Conditions separated by `|` are ORed (`[a|b=1]`), parsed as `{ op: "Or", conditions: [...] }`; chained
+filters are ANDed. Spaces around `|` belong to the key, and keys containing `|` cannot be used in filters.
+
 String values in filters use single-quotes: `[type='Dataset']`.
 
 ### `processValue(value, root, current)` — value interpolator
