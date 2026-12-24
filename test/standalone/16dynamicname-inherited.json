@@ -1,0 +1,29 @@
+{
+  "title": "16 names inherited from Object.prototype are ordinary names",
+  "input": {
+    "list": [
+      {
+        "p": "constructor",
+        "o": 1
+      },
+      {
+        "p": "__proto__",
+        "o": 2
+      },
+      {
+        "p": "__proto__",
+        "o": 3
+      }
+    ]
+  },
+  "template": {
+    "{p}{list}": "{o}"
+  },
+  "expected": {
+    "constructor": 1,
+    "__proto__": [
+      2,
+      3
+    ]
+  }
+}

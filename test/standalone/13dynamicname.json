@@ -1,0 +1,20 @@
+{
+  "title": "13 dynamic property name",
+  "input": {
+    "s": "dcat:Dataset",
+    "p": "skos:closeMatch",
+    "o": "sdo:Dataset"
+  },
+  "template": {
+    "@id": "{s}",
+    "{p}": {
+      "@id": "{o}"
+    }
+  },
+  "expected": {
+    "@id": "dcat:Dataset",
+    "skos:closeMatch": {
+      "@id": "sdo:Dataset"
+    }
+  }
+}

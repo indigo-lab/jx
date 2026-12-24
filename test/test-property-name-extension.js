@@ -75,7 +75,26 @@ test("test property-name-extension", () => {
     ],
   });
 
+  // dynamic property name
+  const p = { pointer: "p" };
+  assert.deepEqual(parse("{p}"), { property: [p], pointer: ".", filter: [] });
+  assert.deepEqual(parse("{.}"), { property: [{ pointer: "." }], pointer: ".", filter: [] });
+  assert.deepEqual(parse("{/p}"), { property: [{ pointer: "/p" }], pointer: ".", filter: [] });
+  assert.deepEqual(parse("{p}@ja"), { property: [p, "@ja"], pointer: ".", filter: [] });
+  assert.deepEqual(parse("{p}{items}"), { property: [p], pointer: "items", filter: [] });
+  assert.deepEqual(parse("ex:{p}"), { property: "ex:", pointer: "p", filter: [] });
+  assert.deepEqual(parse("ex:{p}{.}"), { property: ["ex:", p], pointer: ".", filter: [] });
+  assert.deepEqual(parse("{p}:{q}{.[o]}"), {
+    property: [p, ":", { pointer: "q" }],
+    pointer: ".",
+    filter: [{ pointer: "o", op: "Exist" }],
+  });
+
   // Syntax error
+  assert.throws(() => parse(""));
+  assert.throws(() => parse("{p[o]}"));
+  assert.throws(() => parse("{p[o]}{.}"));
+  assert.throws(() => parse("{p"));
   assert.throws(() => parse("teen{children[age>true]}"));
   assert.throws(() => parse("teen{children[age>null]}"));
   assert.throws(() => parse("teen{children[age<true]}"));

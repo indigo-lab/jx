@@ -1,11 +1,30 @@
 // Property name with block
 
+{{
+  // static name -> string, dynamic name -> Array<string | {pointer}>
+  function toProperty(segments) {
+    return segments.length === 1 && typeof segments[0] === "string" ? segments[0] : segments;
+  }
+}}
+
+// A trailing block preceded by something is the iteration block.
+// Every other block is interpolated into the property name.
+
 Expression
-  = head:Property tail:Block? {
-      return Object.assign(head,tail || {pointer:".",filter:[]});
+  = segments:LeadingSegment+ tail:Block !. {
+      return Object.assign({property:toProperty(segments)},tail);
+    }
+  / segments:Segment+ {
+      return {property:toProperty(segments),pointer:".",filter:[]};
     }
 
-Property = [^{]+ { return {property:text()};}
+LeadingSegment = !(Block !.) segment:Segment {return segment;}
+
+Segment = NameBlock / Text
+
+NameBlock = "{" pointer:Pointer "}" {return {pointer};}
+
+Text = $[^{]+
   
 Block = "{" pointer:Pointer filter:Filter* "}" {return {pointer,filter};}
 

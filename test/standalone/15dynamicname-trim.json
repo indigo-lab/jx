@@ -1,0 +1,32 @@
+{
+  "title": "15 unresolvable dynamic property names are trimmed",
+  "input": {
+    "num": 1,
+    "nil": null,
+    "obj": {},
+    "arr": [
+      "x"
+    ],
+    "key": "k"
+  },
+  "template": {
+    "{missing}": "a",
+    "{nil}": "b",
+    "{obj}": "c",
+    "{arr}": "d",
+    "{num}": "e",
+    "nested": {
+      "{missing}": "f"
+    },
+    "kept": {
+      "{key}": true,
+      "x": "{missing}"
+    }
+  },
+  "expected": {
+    "1": "e",
+    "kept": {
+      "k": true
+    }
+  }
+}

@@ -137,8 +137,10 @@ The parsers are the source of truth for syntax. Edit these, then rebuild.
 
 **`spec/property-name-extension.pegjs`** parses a key string into:
 ```js
-{ property: string, pointer: string, filter: Array<{pointer, op, value?}> }
+{ property: string | Array<string | {pointer}>, pointer: string, filter: Array<{pointer, op, value?}> }
 ```
+`property` is an array when the name is dynamic (`{p}`, `{p}@ja`, `ex:{p}{.}`). A trailing block
+preceded by anything is the iteration block, so `ex:{p}` iterates; names resolve per iterated context.
 
 **`spec/property-value-extension.pegjs`** parses a value string into either:
 - `{ pointer: string }` — SingleBlock (whole-value substitution)
