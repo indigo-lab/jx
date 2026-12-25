@@ -1,6 +1,6 @@
 {
   "name": "@indigo-lab/jx",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "JX is a JSON transform spec and a set of tools for minimalists",
   "keywords": [
     "JSON",
