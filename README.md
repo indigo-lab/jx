@@ -1,8 +1,10 @@
 # @indigo-lab/jx
 
-JX は、ミニマリストのための JSON → JSON 変換仕様およびツールセットです。
+日本語版の README は [README.ja.md](README.ja.md) をご覧ください。
 
-## インストール
+JX is a JSON-to-JSON transformation spec and a set of tools for minimalists.
+
+## Installation
 
 ```bash
 npm install @indigo-lab/jx
@@ -20,20 +22,20 @@ jx <template.json> <data.json>
 const jx = require("@indigo-lab/jx");
 
 const result = jx(template, source);
-// → 変換結果のオブジェクト、または null
+// → the transformed object, or null
 ```
 
 ---
 
-## 例
+## Example
 
-次のようなアドホックな JSON を
+Suppose you have an ad hoc JSON document like this:
 
 ```json
 { "name": "Alice", "son": ["Bob", "Dave"], "daughter": "Carol" }
 ```
 
-FOAF ベースの JSON-LD に変換するマッピングは以下のように書けます。
+A mapping that transforms it into FOAF-based JSON-LD can be written as follows:
 
 ```json
 {
@@ -51,7 +53,7 @@ FOAF ベースの JSON-LD に変換するマッピングは以下のように書
 }
 ```
 
-出力:
+Output:
 
 ```json
 {
@@ -66,75 +68,75 @@ FOAF ベースの JSON-LD に変換するマッピングは以下のように書
 }
 ```
 
-通常の JSON と異なる点は主に以下の 2 点です（キー名の補間については Feature 4 を参照）。
+There are two main differences from ordinary JSON (see Feature 4 for key name interpolation):
 
-1. JSON String に含まれる `{~}` ブロックはソース JSON の値で置き換えられます
-2. JSON Object のキーに `{~}` ブロックが含まれる場合、解決された値に対してイテレーションが行われます
-
----
-
-## 仕様
-
-### コンテキスト
-
-jx 変換には **コンテキスト** という概念があります。
-変換開始時のコンテキストはソース JSON のルートオブジェクトです。
-キーの `{~}` ブロックによってコンテキストが切り替わりながら、テンプレートが再帰的に処理されます。
-
-ポインタ式はいずれも次の 2 つの起点から解決されます。
-
-| 起点     | 意味                                                   |
-| -------- | ------------------------------------------------------ |
-| **head** | ソース JSON のルート（変換中に変わらない）             |
-| **tail** | 現在のコンテキスト（イテレーションのたびに切り替わる） |
+1. A `{~}` block in a JSON String is replaced with a value from the source JSON
+2. A `{~}` block in a JSON Object key iterates over the resolved value
 
 ---
 
-### Feature 1: イテレーション（キーの `{~}` ブロック）
+## Specification
+
+### Context
+
+A jx transformation has the notion of a **context**.
+When the transformation starts, the context is the root object of the source JSON.
+The template is processed recursively, with `{~}` blocks in keys switching the context along the way.
+
+Every pointer expression is resolved from one of two starting points:
+
+| Starting point | Meaning                                                             |
+| -------------- | ------------------------------------------------------------------- |
+| **head**       | The root of the source JSON (never changes during a transformation) |
+| **tail**       | The current context (switches on every iteration)                   |
+
+---
+
+### Feature 1: Iteration (`{~}` blocks in keys)
 
 ```
 "<property>{<pointer>[<filter>]...}": <value-or-template>
 ```
 
-キーに `{...}` ブロックを付けると、ポインタを解決してイテレーションを行います。
+Adding a `{...}` block to a key resolves the pointer and iterates over the result.
 
-| ポインタ     | 解決元                         |
-| ------------ | ------------------------------ |
-| `{.}`        | tail 自身                      |
-| `{/}`        | head（ルート）自身             |
-| `{relKey}`   | tail の `relKey` プロパティ    |
-| `{/absPath}` | head を起点とする JSON Pointer |
+| Pointer      | Resolved from                       |
+| ------------ | ----------------------------------- |
+| `{.}`        | tail itself                         |
+| `{/}`        | head (the root) itself              |
+| `{relKey}`   | The `relKey` property of tail       |
+| `{/absPath}` | A JSON Pointer starting from head   |
 
-解決結果が配列のとき、各要素を順にコンテキストとして `<value-or-template>` を処理します。
-解決結果が配列以外のとき、その値を単一のコンテキストとして処理します。
+If the result is an array, `<value-or-template>` is processed with each element in turn as the context.
+If the result is not an array, it is processed with that value as the single context.
 
-同じ `<property>` に複数の `{~}` キーが存在すると、結果は配列に集積されます（上記の例の `knows` を参照）。
+When several `{~}` keys share the same `<property>`, their results are accumulated into an array (see `knows` in the example above).
 
-#### フィルタ
+#### Filters
 
-ポインタの直後に `[condition]` を付けると、解決された配列をフィルタできます。
-複数のフィルタを連結することも可能です。
+Put `[condition]` right after the pointer to filter the resolved array.
+You can also chain multiple filters.
 
 ```
 "<property>{<pointer>[<cond1>][<cond2>]...}": ...
 ```
 
-| フィルタ        | 意味                        |
-| --------------- | --------------------------- |
-| `[prop]`        | `prop` が存在する要素のみ   |
-| `[!prop]`       | `prop` が存在しない要素のみ |
-| `[prop=value]`  | `prop === value` の要素のみ |
-| `[prop!=value]` | `prop !== value` の要素のみ |
-| `[prop>value]`  | `prop > value` の要素のみ   |
-| `[prop<value]`  | `prop < value` の要素のみ   |
-| `[prop>=value]` | `prop >= value` の要素のみ  |
-| `[prop<=value]` | `prop <= value` の要素のみ  |
-| `[c1\|c2\|...]` | 条件 `c1`, `c2`, ... のいずれかひとつ以上を満たす要素のみ（OR） |
+| Filter          | Meaning                                    |
+| --------------- | ------------------------------------------ |
+| `[prop]`        | Only elements where `prop` exists          |
+| `[!prop]`       | Only elements where `prop` does not exist  |
+| `[prop=value]`  | Only elements where `prop === value`       |
+| `[prop!=value]` | Only elements where `prop !== value`       |
+| `[prop>value]`  | Only elements where `prop > value`         |
+| `[prop<value]`  | Only elements where `prop < value`         |
+| `[prop>=value]` | Only elements where `prop >= value`        |
+| `[prop<=value]` | Only elements where `prop <= value`        |
+| `[c1\|c2\|...]` | Only elements that satisfy at least one of the conditions `c1`, `c2`, ... (OR) |
 
-`value` は数値・`true`/`false`・`null`、またはシングルクォート文字列で記述します。
-大小比較（`>` `<` `>=` `<=`）に使えるのは数値と文字列だけです。
+`value` is a number, `true`/`false`, `null`, or a single-quoted string.
+Only numbers and strings can be used with the ordering comparisons (`>` `<` `>=` `<=`).
 
-例:
+Example:
 
 ```json
 {
@@ -164,7 +166,7 @@ jx 変換には **コンテキスト** という概念があります。
 }
 ```
 
-条件を `|` で区切ると OR、フィルタを連結すると AND になります。
+Separating conditions with `|` means OR; chaining filters means AND.
 
 ```json
 {
@@ -190,12 +192,12 @@ jx 変換には **コンテキスト** という概念があります。
 }
 ```
 
-- `!` は直後の条件だけにかかります。`[!a|b]` は「`a` が存在しない、または `b` が存在する」です。
-- `|` の前後に空白を入れないでください。空白はキー名の一部として扱われるため、`[a | b]` は `"a "` と `" b"` というキーを探します。
-- `|` を含むキー名はフィルタの条件から参照できません。シングルクォート文字列の中の `|` は通常の文字です。
+- `!` applies only to the condition immediately after it. `[!a|b]` means "`a` does not exist, or `b` exists".
+- Do not put spaces around `|`. Spaces are treated as part of the key name, so `[a | b]` looks for the keys `"a "` and `" b"`.
+- Key names containing `|` cannot be referenced in filter conditions. Inside a single-quoted string, `|` is an ordinary character.
 
-`{.}` をポインタに使うと tail 自身をフィルタ対象にできます。
-これを使うと、コンテキストが条件を満たす場合だけプロパティを出力する、という条件付き出力が表現できます。
+Using `{.}` as the pointer lets you filter tail itself.
+This makes conditional output possible: a property is output only when the context satisfies the condition.
 
 ```json
 { "public": true, "name": "Alice" }
@@ -221,24 +223,24 @@ jx 変換には **コンテキスト** という概念があります。
 
 ---
 
-### Feature 2: 値の補間（値の `{~}` ブロック）
+### Feature 2: Value interpolation (`{~}` blocks in values)
 
-JSON String 値に含まれる `{...}` ブロックはポインタとして解決されます。
+A `{...}` block in a JSON String value is resolved as a pointer.
 
-| 式           | 解決先                         |
-| ------------ | ------------------------------ |
-| `{.}`        | tail（現在のコンテキスト）     |
-| `{/}`        | head（ルート）                 |
-| `{relKey}`   | tail の `relKey` プロパティ    |
-| `{/absPath}` | head を起点とする JSON Pointer |
+| Expression   | Resolves to                         |
+| ------------ | ----------------------------------- |
+| `{.}`        | tail (the current context)          |
+| `{/}`        | head (the root)                     |
+| `{relKey}`   | The `relKey` property of tail       |
+| `{/absPath}` | A JSON Pointer starting from head   |
 
-**型保持**: ブロックが文字列全体を占める場合（`"{size}"` など）、
-元の型（数値・真偽値・オブジェクト・配列）を保持したまま置換されます。
+**Type preservation**: When a block makes up the entire string (e.g. `"{size}"`),
+it is replaced with the value in its original type (number, boolean, object, or array).
 
-**文字列結合**: ブロックが文字列の一部にすぎない場合（`"Hello, {name}!"` など）、
-すべてのセグメントを文字列として結合します。
+**String concatenation**: When a block is only part of the string (e.g. `"Hello, {name}!"`),
+all segments are concatenated as strings.
 
-`{/absPath}` を使うと、イテレーション中でも head（ルート）のプロパティを参照できます。
+With `{/absPath}`, you can refer to properties of head (the root) even during an iteration.
 
 ```json
 { "name": "data", "files": [{ "name": "README.md", "size": 2179 }] }
@@ -266,11 +268,11 @@ JSON String 値に含まれる `{...}` ブロックはポインタとして解�
 
 ---
 
-### Feature 3: トリミング
+### Feature 3: Trimming
 
-ポインタが解決できなかった場合（ソース JSON に該当キーが存在しない場合）、
-そのプロパティは出力から **除去** されます。
-ネストした Object についても、内部のすべての解決が失敗した場合は除去されます。
+When a pointer cannot be resolved (the key does not exist in the source JSON),
+the property is **removed** from the output.
+A nested Object is also removed if every resolution inside it fails.
 
 ```json
 { "name": "John" }
@@ -287,9 +289,9 @@ JSON String 値に含まれる `{...}` ブロックはポインタとして解�
 { "name": "John" }
 ```
 
-`ssid` はソース JSON に存在しないため `identifier` ごと除去されます。
+Since `ssid` does not exist in the source JSON, the whole `identifier` is removed.
 
-トップレベルの全プロパティが解決に失敗した場合、`jx()` は `null` を返します。
+If every top-level property fails to resolve, `jx()` returns `null`.
 
 ```json
 {}
@@ -305,9 +307,9 @@ null
 
 ---
 
-### Feature 4: 動的なプロパティ名（キー名の補間）
+### Feature 4: Dynamic property names (key name interpolation)
 
-キーに含まれる `{~}` ブロックで、プロパティ名そのものをソース JSON の値から組み立てられます。
+With `{~}` blocks in a key, you can build the property name itself from values in the source JSON.
 
 ```json
 { "s": "dcat:Dataset", "p": "skos:closeMatch", "o": "sdo:Dataset" }
@@ -327,22 +329,22 @@ null
 }
 ```
 
-キーの末尾が `{~}` ブロックで、その前に何らかの文字列やブロックがある場合、末尾のブロックはイテレーション（Feature 1）です。
-それ以外のブロックはすべて名前の補間として扱われます。
+If a key ends with a `{~}` block and is preceded by any text or block, that last block is an iteration (Feature 1).
+All other blocks are treated as name interpolation.
 
-| キー         | プロパティ名       | イテレーション |
-| ------------ | ------------------ | -------------- |
-| `knows{son}` | `knows`            | `{son}`        |
-| `{p}`        | `p` の値           | なし           |
-| `{p}@ja`     | `p` の値 + `@ja`   | なし           |
-| `{p}{items}` | `p` の値           | `{items}`      |
-| `ex:{p}`     | `ex:`              | `{p}`          |
-| `ex:{p}{.}`  | `ex:` + `p` の値   | `{.}`          |
+| Key          | Property name           | Iteration |
+| ------------ | ----------------------- | --------- |
+| `knows{son}` | `knows`                 | `{son}`   |
+| `{p}`        | value of `p`            | none      |
+| `{p}@ja`     | value of `p` + `@ja`    | none      |
+| `{p}{items}` | value of `p`            | `{items}` |
+| `ex:{p}`     | `ex:`                   | `{p}`     |
+| `ex:{p}{.}`  | `ex:` + value of `p`    | `{.}`     |
 
-`ex:{p}` は名前の補間には **なりません**。ブロックで終わる名前を組み立てるには、`ex:{p}{.}` のように末尾に `{.}` を付けます。
+Note that `ex:{p}` is **not** name interpolation. To build a name that ends with a block, append `{.}`, as in `ex:{p}{.}`.
 
-名前のブロックは、イテレーション後のコンテキスト（各要素）を tail として解決されます。
-同じ名前になったプロパティは配列に集積されます。
+Blocks in the name are resolved with the context after iteration (each element) as tail.
+Properties that end up with the same name are accumulated into an array.
 
 ```json
 {
@@ -362,6 +364,6 @@ null
 { "name": "Alice", "knows": ["Bob", "Carol"] }
 ```
 
-名前に使える値は文字列・数値・真偽値です（数値と真偽値は文字列化されます）。
-解決できない場合や、値が `null`・Object・配列の場合、そのプロパティは出力から除去されます（Feature 3）。
-フィルタは名前のブロックには書けません。
+Strings, numbers, and booleans can be used in names (numbers and booleans are converted to strings).
+If a block cannot be resolved, or its value is `null`, an Object, or an array, the property is removed from the output (Feature 3).
+Filters cannot be used in name blocks.

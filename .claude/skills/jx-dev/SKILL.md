@@ -7,7 +7,7 @@ description: |
   - Refactor jx.js (processName / processValue / dig)
   - Edit or extend grammar files (spec/property-name-extension.pegjs, spec/property-value-extension.pegjs)
   - Add new transformation features (new filter operators, new pointer syntax, etc.)
-  - Write or improve documentation (README.md, JSDoc, examples)
+  - Write or improve documentation (README.md, README.ja.md, JSDoc, examples)
   - Write or extend tests (node:test-based, in test/test-*.js)
   - Understand how the JX transformation spec works
 
@@ -203,7 +203,7 @@ Always add a test case in `test/` before touching grammar or core logic, then re
 
 ## Documentation Conventions
 
-- README.md is in Japanese (mixed with English code blocks). Keep that tone.
+- README.md is in English and README.ja.md is its Japanese version. Keep the two in sync.
 - Spec features are labelled Feature1, Feature2, Feature3, ... in the README.
 - New features should follow the same numbered-feature pattern.
 
