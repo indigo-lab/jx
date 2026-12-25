@@ -1,0 +1,31 @@
+{
+  "title": "18 arrays from the source are not modified",
+  "input": {
+    "tags": [
+      "p",
+      "q"
+    ],
+    "a": [
+      1,
+      2
+    ]
+  },
+  "template": {
+    "x": "{tags}",
+    "x{.}": "z",
+    "y{a}": "{/tags}"
+  },
+  "expected": {
+    "x": [
+      "p",
+      "q",
+      "z"
+    ],
+    "y": [
+      "p",
+      "q",
+      "p",
+      "q"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "title": "23 escaped braces, escaped pointers and interpolated values",
+  "input": {
+    "a/b": 1,
+    "c~d": 2,
+    "~1": 3,
+    "o": {},
+    "n": null
+  },
+  "template": {
+    "brace": "\\{{a~1b}\\}",
+    "slash": "{a~1b}",
+    "tilde": "{c~0d}",
+    "both": "{~01}",
+    "null": "[{n}]"
+  },
+  "expected": {
+    "brace": "{1}",
+    "slash": 1,
+    "tilde": 2,
+    "both": 3,
+    "null": "[]"
+  }
+}

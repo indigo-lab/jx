@@ -1,0 +1,39 @@
+{
+  "title": "19 pointers into primitives and null are unresolvable",
+  "input": {
+    "a": [
+      "s",
+      1,
+      null,
+      {
+        "name": "N"
+      }
+    ],
+    "s": "str",
+    "n": null
+  },
+  "template": {
+    "object{a}": {
+      "@type": "T",
+      "n": "{name}"
+    },
+    "value{a}": "{name}",
+    "exist{a[name]}": "{name}",
+    "notExist{a[!name]}": "{.}",
+    "deep": "{s/x}",
+    "deepNull": "{n/x}"
+  },
+  "expected": {
+    "object": {
+      "@type": "T",
+      "n": "N"
+    },
+    "value": "N",
+    "exist": "N",
+    "notExist": [
+      "s",
+      1,
+      null
+    ]
+  }
+}

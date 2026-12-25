@@ -4,7 +4,7 @@ description: |
   Development skill for the @indigo-lab/jx project — a JSON-to-JSON transformation engine.
 
   Use this skill when the user wants to:
-  - Refactor jx.js (processName / processValue / dig)
+  - Refactor lib/dig.js (processObject / processArray / processString)
   - Edit or extend grammar files (spec/property-name-extension.pegjs, spec/property-value-extension.pegjs)
   - Add new transformation features (new filter operators, new pointer syntax, etc.)
   - Write or improve documentation (README.md, README.ja.md, JSDoc, examples)
@@ -13,7 +13,7 @@ description: |
 
   The skill provides deep context on the spec, code structure, and conventions
   so Claude can make safe, spec-consistent changes without asking for basic context.
-compatibility: Node.js 18+, CommonJS
+compatibility: Node.js 22+, CommonJS
 ---
 
 # JX Development Skill
@@ -30,12 +30,14 @@ Entry point: `jx(template, source)` → transformed object (or `null` on total f
 
 | File | Role |
 |------|------|
-| `jx.js` | Core engine — `processName`, `processValue`, `dig`, `query`, and the exported function |
+| `jx.js` | Exported function; returns `null` on total failure |
+| `lib/dig.js` | Core engine — `processObject`, `processArray`, `processString`, `query` |
 | `spec/property-name-extension.pegjs` | Peggy grammar for key expressions (source of truth) |
 | `spec/property-value-extension.pegjs` | Peggy grammar for value expressions (source of truth) |
 | `lib/property-name-extension.js` | Compiled parser — **generated**, do not edit directly |
 | `lib/property-value-extension.js` | Compiled parser — **generated**, do not edit directly |
 | `bin/cli.js` | CLI: `jx <template.json> <data.json>` |
+| `test/test-cli.js` | CLI tests |
 | `test/test-jx.js` | Integration tests over `test/standalone/*.json` fixtures |
 | `test/test-property-name-extension.js` | Unit tests for the property-name parser |
 | `test/test-property-value-extension.js` | Unit tests for the property-value parser |
@@ -49,7 +51,7 @@ npm test          # runs node --test test/test-*.js
 
 Always run `npm run build` after editing a `.pegjs` file before running tests or the engine.
 
-## Core Algorithm (`jx.js`)
+## Core Algorithm (`lib/dig.js`)
 
 ### Concepts
 
@@ -63,28 +65,38 @@ Always run `npm run build` after editing a `.pegjs` file before running tests or
 |-----------------|-------------|
 | `"."` | `current` |
 | `"/"` | `root` |
-| starts with `"/"` | `jsonpointer.get(root, pointer)` |
-| otherwise | `jsonpointer.get(current, "/" + pointer)` |
+| starts with `"/"` | `get(root, pointer)` |
+| otherwise | `get(current, "/" + pointer)` |
 
-### `dig(template, root, current)` — main recursive function
+### `dig(template, source)` — entry point of the engine
+
+Creates `env = { root, parseName, parseValue }` and calls `processObject(template, env, source)`.
+`parseName` / `parseValue` are the generated parsers wrapped by `memoize`, so each distinct key or
+value is parsed once per `jx()` call.
+
+### `processValue(value, env, current)` — dispatcher
+
+Calls `processString`, `processArray` or `processObject` by type; other values are returned as-is with
+`good: 0, fail: 0`. Every `process*` function returns `{ body, good, fail }`.
+
+### `processObject(template, env, current)` — main recursive function
 
 Iterates over every `[name, value]` in the template object:
 
-1. Calls `processName(name, root, current)` → `{ property, pointer, filter, contexts[] }`
-2. For each context in `contexts`, for each sub-template in `_asArray(value)`:
-   - If sub-template is an object → recurse with `dig(subTemplate, root, ctx)`
-   - Otherwise → `processValue(subTemplate, root, ctx)`
-3. Accumulates results into `body[property]`:
-   - First result → scalar
+1. Parses the key with `env.parseName(name)` → `{ property, pointer, filter }`, resolves `pointer`,
+   and keeps the contexts that match all filters
+2. For each context, for each sub-template in `_asArray(value)`, calls `processValue(subTemplate, env, ctx)`
+3. Accumulates results into `body[property]` with `append`:
+   - First result → as-is (arrays are copied, since they may belong to the source)
    - Subsequent results → array (auto-append)
+   - Arrays resolved from the source are flattened by one level when accumulated; arrays written
+     in the template stay as elements
 4. Tracks `good` (successful resolutions) and `fail` (missing pointers).
    A result is suppressed if `fail > 0 && good === 0`.
 
-Returns `{ body, good, fail }`.
+`processArray` handles arrays nested in template arrays, and always outputs an array.
 
-### `processName(name, root, current)` — key parser
-
-Delegates to `propertyNameExtension.parse(name)`, then resolves contexts:
+### Keys
 
 Key syntax: `"<property>{<pointer>[<filter>]...}"`
 
@@ -109,9 +121,9 @@ filters are ANDed. Spaces around `|` belong to the key, and keys containing `|` 
 
 String values in filters use single-quotes: `[type='Dataset']`.
 
-### `processValue(value, root, current)` — value interpolator
+### `processString(text, env, current)` — value interpolator
 
-Delegates to `propertyValueExtension.parse(value)`:
+Parses with `env.parseValue(text)`:
 
 - **SingleBlock** `"{pointer}"` — the entire string is a single `{...}` block → returns
   `{ pointer }` (a plain object, not an array). The resolved value replaces the whole field,
@@ -123,12 +135,10 @@ Delegates to `propertyValueExtension.parse(value)`:
 |-----------|-------------|
 | `{.}` | `current` |
 | `{/}` | `root` |
-| `{/pointer}` | `jsonpointer.get(root, pointer)` |
-| `{relativeKey}` | `jsonpointer.get(current, "/" + relativeKey)` |
+| `{/pointer}` | `get(root, pointer)` |
+| `{relativeKey}` | `get(current, "/" + relativeKey)` |
 
 Missing pointers increment `fail`; present ones increment `good`.
-
-Non-string values are returned as-is with `{ body: value, good: 0, fail: 0 }`.
 
 ### `_asArray(obj)` — coercion helper
 
@@ -183,8 +193,8 @@ integration fixture in `test/standalone/`.
 
 ## Refactoring Guidelines
 
-- `jx.js` is intentionally small (~95 lines). Keep it that way — parsing logic belongs in `.pegjs`.
-- `processName`, `processValue`, and `dig` are pure functions. New features should fit this shape.
+- `lib/dig.js` is intentionally small (~200 lines). Keep it that way — parsing logic belongs in `.pegjs`.
+- The `process*` functions never modify the template or the source (`test/test-jx.js` checks this). New features should fit this shape.
 - Do not add logging to the core module.
 - The `good/fail` accounting matters: a result is silently dropped when
   `fail > 0 && good === 0`. Preserve this invariant when touching value resolution.
@@ -195,9 +205,9 @@ Typical extension points:
 
 1. **New pointer syntax in keys** → extend `spec/property-name-extension.pegjs` → rebuild
 2. **New filter operator** → add a branch in `Condition`/`Relation` in the name grammar, add
-   the operation to the `operations` map in `jx.js` → rebuild
+   the operation to the `operations` map in `lib/dig.js` → rebuild
 3. **New value expression** → extend `spec/property-value-extension.pegjs` → rebuild
-4. **New top-level option** → thread an `options` parameter through `dig` / exported function
+4. **New top-level option** → add it to `env` in `dig` and to the exported function
 
 Always add a test case in `test/` before touching grammar or core logic, then rebuild.
 
@@ -209,9 +219,9 @@ Always add a test case in `test/` before touching grammar or core logic, then re
 
 ## Common Pitfalls
 
-- `jsonpointer.get` returns `undefined` for missing paths — never throws.
+- `get` returns `undefined` for missing paths, inherited properties, and primitives — never throws.
   The engine treats `undefined` as a failed resolution.
-- `lib/*.js` are **generated files**. Never edit them directly — changes will be overwritten
+- `lib/property-*-extension.js` are **generated files**. Never edit them directly — changes will be overwritten
   on the next `npm run build`. Edit the corresponding `spec/*.pegjs` instead.
 - `_asArray` is called defensively throughout; a null/undefined context should always
   produce zero iterations, not a crash.

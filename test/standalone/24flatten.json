@@ -1,0 +1,87 @@
+{
+  "title": "24 accumulated source arrays are flattened by one level in any order",
+  "input": {
+    "tags": [
+      "p"
+    ],
+    "empty": [],
+    "matrix": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ]
+    ]
+  },
+  "template": {
+    "after{.}": "z",
+    "after": "{tags}",
+    "before": "{tags}",
+    "before{.}": "z",
+    "both": [
+      "{tags}",
+      "{tags}"
+    ],
+    "alone": "{tags}",
+    "empty{.}": "z",
+    "empty": "{empty}",
+    "matrix": "{matrix}",
+    "matrix{.}": "z",
+    "iterated{matrix}": "{.}",
+    "literal": [
+      [
+        "a"
+      ],
+      "{tags}",
+      [
+        "b"
+      ]
+    ]
+  },
+  "expected": {
+    "after": [
+      "z",
+      "p"
+    ],
+    "before": [
+      "p",
+      "z"
+    ],
+    "both": [
+      "p",
+      "p"
+    ],
+    "alone": [
+      "p"
+    ],
+    "empty": [
+      "z"
+    ],
+    "matrix": [
+      [
+        1,
+        2
+      ],
+      [
+        3
+      ],
+      "z"
+    ],
+    "iterated": [
+      1,
+      2,
+      3
+    ],
+    "literal": [
+      [
+        "a"
+      ],
+      "p",
+      [
+        "b"
+      ]
+    ]
+  }
+}

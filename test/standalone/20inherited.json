@@ -1,0 +1,19 @@
+{
+  "title": "20 inherited properties are not resolved",
+  "input": {
+    "a": {
+      "b": 1
+    }
+  },
+  "template": {
+    "x": "{constructor}",
+    "y": "{a/toString}",
+    "z{.[!toString]}": "literal",
+    "{valueOf}": 1,
+    "w": "{a/b}"
+  },
+  "expected": {
+    "z": "literal",
+    "w": 1
+  }
+}

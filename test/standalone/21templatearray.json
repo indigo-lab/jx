@@ -1,0 +1,95 @@
+{
+  "title": "21 arrays and null in the template",
+  "input": {
+    "p": "P",
+    "list": [
+      1,
+      2
+    ]
+  },
+  "template": {
+    "removedNull": null,
+    "removedEmpty": [],
+    "single": [
+      "A"
+    ],
+    "withNull": [
+      null,
+      1
+    ],
+    "nested": [
+      [
+        1,
+        2
+      ],
+      [
+        "{p}"
+      ]
+    ],
+    "nestedSingle": [
+      [
+        1,
+        2
+      ]
+    ],
+    "nestedEmpty": [
+      [],
+      1
+    ],
+    "nestedTrim": [
+      [
+        "{p}",
+        "{missing}",
+        {
+          "q": "{missing}"
+        }
+      ],
+      [
+        "{missing}"
+      ]
+    ],
+    "nestedIteration{list}": [
+      [
+        "i",
+        "{.}"
+      ]
+    ]
+  },
+  "expected": {
+    "single": "A",
+    "withNull": [
+      null,
+      1
+    ],
+    "nested": [
+      [
+        1,
+        2
+      ],
+      [
+        "P"
+      ]
+    ],
+    "nestedSingle": [
+      1,
+      2
+    ],
+    "nestedEmpty": [
+      [],
+      1
+    ],
+    "nestedTrim": [
+      "P"
+    ],
+    "nestedIteration": [
+      [
+        "i",
+        1
+      ],
+      [
+        "i",
+        2
+      ]
+    ]
+  }
+}

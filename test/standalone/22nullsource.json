@@ -1,0 +1,8 @@
+{
+  "title": "22 null source",
+  "input": null,
+  "template": {
+    "name": "{name}"
+  },
+  "expected": null
+}

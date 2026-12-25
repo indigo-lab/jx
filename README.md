@@ -111,6 +111,22 @@ If the result is an array, `<value-or-template>` is processed with each element 
 If the result is not an array, it is processed with that value as the single context.
 
 When several `{~}` keys share the same `<property>`, their results are accumulated into an array (see `knows` in the example above).
+If a result being accumulated is itself an array from the source JSON, it is flattened by one level, regardless of the order of the keys.
+
+```json
+{ "name": "Alice", "tags": ["p", "q"] }
+```
+
+```json
+{
+  "label{name}": "{.}",
+  "label": "{tags}"
+}
+```
+
+```json
+{ "label": ["Alice", "p", "q"] }
+```
 
 #### Filters
 
@@ -239,6 +255,10 @@ it is replaced with the value in its original type (number, boolean, object, or 
 
 **String concatenation**: When a block is only part of the string (e.g. `"Hello, {name}!"`),
 all segments are concatenated as strings.
+In this case `null` becomes an empty string and an Object becomes `[object Object]`, so use values that are strings, numbers, or booleans.
+
+**Escaping**: To write a literal `{` or `}` in a value, use `\{` or `\}` (`"\\{"` and `"\\}"` in JSON source).
+This escape is not available in keys, so a key cannot contain a literal `{`.
 
 With `{/absPath}`, you can refer to properties of head (the root) even during an iteration.
 
@@ -367,3 +387,31 @@ Properties that end up with the same name are accumulated into an array.
 Strings, numbers, and booleans can be used in names (numbers and booleans are converted to strings).
 If a block cannot be resolved, or its value is `null`, an Object, or an array, the property is removed from the output (Feature 3).
 Filters cannot be used in name blocks.
+
+---
+
+### Arrays and `null` in templates
+
+When the value of a property in the template is an array, each element is processed in order and the results are accumulated under that property.
+As a result, an array with only one result is output as a single value, and a property whose value is `[]` or `null` is not output.
+An array inside an array is output as an array.
+
+```json
+{
+  "single": ["A"],
+  "multiple": ["A", null],
+  "nested": [[1, 2], [3]],
+  "nestedSingle": [[1, 2]],
+  "empty": [],
+  "nothing": null
+}
+```
+
+```json
+{
+  "single": "A",
+  "multiple": ["A", null],
+  "nested": [[1, 2], [3]],
+  "nestedSingle": [1, 2]
+}
+```

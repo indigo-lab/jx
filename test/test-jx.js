@@ -9,7 +9,10 @@ test("test jx", async (t) => {
       fs.readFileSync(`${__dirname}/standalone/${name}`, "UTF-8"),
     );
     await t.test(title ?? name, () => {
+      const [originalTemplate, originalInput] = structuredClone([template, input]);
       assert.deepEqual(jx(template, input), expected);
+      assert.deepEqual(template, originalTemplate, "template must not be modified");
+      assert.deepEqual(input, originalInput, "input must not be modified");
     });
   }
 });
